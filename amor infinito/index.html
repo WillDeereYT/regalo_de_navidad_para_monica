@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>regalo para mi niña Monica</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at bottom, #0d1b2a, #000000);
+    }
+    canvas {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100dvh;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="galaxy-canvas"></canvas>
+  <audio id="musica" autoplay>
+    <source src="musica/" type="audio/">
+  </audio>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // === ESCENA Y RENDER ===
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 3000);
+    const renderer = new THREE.WebGLRenderer({
+      canvas: document.getElementById('galaxy-canvas'),
+      antialias: true
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    // === AGUJERO NEGRO ===
+    const blackHole = new THREE.Mesh(
+      new THREE.SphereGeometry(30, 64, 64),
+      new THREE.MeshStandardMaterial({ color: 0x000000, metalness: 1, roughness: 1 })
+    );
+    scene.add(blackHole);
+
+    // Disco de acreción
+    const diskGeometry = new THREE.RingGeometry(40, 120, 256);
+    const diskCanvas = document.createElement("canvas");
+    diskCanvas.width = 1024;
+    diskCanvas.height = 1024;
+    const ctx = diskCanvas.getContext("2d");
+
+    const gradient = ctx.createRadialGradient(512, 512, 100, 512, 512, 500);
+    gradient.addColorStop(0, "rgba(255,255,255,0.9)");
+    gradient.addColorStop(0.3, "rgba(255,200,0,0.95)");
+    gradient.addColorStop(0.6, "rgba(255,100,0,0.9)");
+    gradient.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, diskCanvas.width, diskCanvas.height);
+
+    const diskTexture = new THREE.CanvasTexture(diskCanvas);
+    const accretionDisk = new THREE.Mesh(
+      diskGeometry,
+      new THREE.MeshBasicMaterial({ map: diskTexture, side: THREE.DoubleSide, transparent: true })
+    );
+    accretionDisk.rotation.x = Math.PI / 2;
+    scene.add(accretionDisk);
+
+    // === FRASES ROMÁNTICAS EN ÓRBITA ===
+    const galaxyGroup = new THREE.Group();
+    scene.add(galaxyGroup);
+
+    const phrases = [
+      "Te amo Monica ❤️",
+      "Mi wawita",
+      "Solo tú 💫",
+      "Mi vida",
+      "Mi amor",
+      "Siempre tú 💍",
+      "Contigo ♾️",
+      "Eres mi todo ✨",
+      "Mi cielo 🌌",
+      "Mi reina 👑",
+      "Mi princess",
+      "Mi corazón 💞",
+      "Eres mi luz",
+      "Mi ángel",
+      "Por siempre 🔥"
+    ];
+
+    function createTextTexture(text) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 250; // un poco más alto para letras grandes
+      const ctx = canvas.getContext('2d');
+      ctx.shadowColor = "rgba(255, 50, 150, 1)";
+      ctx.shadowBlur = 50;
+
+      const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
+      gradient.addColorStop(0, "#ff4da6");
+      gradient.addColorStop(0.5, "#ffffff");
+      gradient.addColorStop(1, "#ff4da6");
+
+      ctx.font = "bold 120px Arial"; // más grandes
+      ctx.fillStyle = gradient;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    const phraseCount = 100;
+    const arms = 6;
+    const radius = 500;
+
+    for (let i = 0; i < phraseCount; i++) {
+      const phraseIndex = i % phrases.length;
+      const textTexture = createTextTexture(phrases[phraseIndex]);
+      const material = new THREE.SpriteMaterial({ map: textTexture, transparent: true });
+      const sprite = new THREE.Sprite(material);
+
+      const angle = (i % (phraseCount / arms)) * (Math.PI * 2 / (phraseCount / arms));
+      const armAngle = Math.floor(i / (phraseCount / arms)) * (Math.PI * 2 / arms);
+      const distance = Math.pow(i / phraseCount, 0.9) * radius;
+
+      sprite.position.set(
+        Math.cos(angle + armAngle) * distance,
+        (Math.random() - 0.5) * 100,
+        Math.sin(angle + armAngle) * distance
+      );
+      sprite.scale.set(65, 12, 1); // letras más grandes
+      galaxyGroup.add(sprite);
+    }
+
+    // === ESTRELLAS ===
+    const starGeometry = new THREE.BufferGeometry();
+    const starCount = 6000;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPositions[i * 3] = (Math.random() - 0.5) * 8000;
+      starPositions[i * 3 + 1] = (Math.random() - 0.5) * 8000;
+      starPositions[i * 3 + 2] = (Math.random() - 0.5) * 8000;
+    }
+    starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 1.2 });
+    const stars = new THREE.Points(starGeometry, starMaterial);
+    scene.add(stars);
+
+    // === PLANETAS ===
+    function createPlanet(textureURL, size, position) {
+      const texture = new THREE.TextureLoader().load(textureURL);
+      const planet = new THREE.Mesh(
+        new THREE.SphereGeometry(size, 64, 64),
+        new THREE.MeshStandardMaterial({ map: texture })
+      );
+      planet.position.set(...position);
+      scene.add(planet);
+      return planet;
+    }
+
+    createPlanet("https://threejs.org/examples/textures/planets/mars_1k_color.jpg", 80, [600, 200, -500]);
+    createPlanet("https://threejs.org/examples/textures/planets/jupiter2_1k.jpg", 150, [-900, -300, 700]);
+
+    // === LUCES ===
+    scene.add(new THREE.AmbientLight(0x8888aa, 1));
+
+    // === ANIMACIÓN ===
+    const clock = new THREE.Clock();
+    function animate() {
+      const elapsed = clock.getElapsedTime();
+      galaxyGroup.rotation.y = elapsed * 0.015;
+      accretionDisk.rotation.z += 0.002;
+
+      // efecto de pulso en frases
+      galaxyGroup.children.forEach((sprite, i) => {
+        const scale = 65 + Math.sin(elapsed * 2 + i) * 8;
+        sprite.scale.set(scale, 14, 1);
+        sprite.material.opacity = 0.85 + Math.sin(elapsed * 3 + i) * 0.15;
+      });
+
+      renderer.render(scene, camera);
+      controls.update();
+      requestAnimationFrame(animate);
+    }
+
+    camera.position.set(0, 180, 700);
+    animate();
+  </script>
+</body>
+</html>
